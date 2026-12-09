@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -22,11 +21,10 @@ class ElinuxBackgroundSync {
     }
 
     final executable = _executable();
-    final bundle = _bundle();
     final libraries = Platform.environment['LD_LIBRARY_PATH'] ?? '';
     _ensureDir(_unitDir);
     _ensureDir(_confDir);
-    _write(_servicePath, _serviceUnit(executable, bundle, libraries));
+    _write(_servicePath, _serviceUnit(executable, libraries));
     _write(_timerPath, _timerUnit(intervalMinutes));
     _write(_confPath, 'interval_minutes=$intervalMinutes\n');
 
@@ -109,45 +107,7 @@ class ElinuxBackgroundSync {
 
   String get _timerPath => p.join(_unitDir, '$_appId.timer');
 
-  String _bundle() {
-    final args = _cmdline();
-    const prefix = '--bundle=';
-    for (var i = 0; i < args.length; i++) {
-      final arg = args[i];
-      if (arg.startsWith(prefix)) {
-        return _absolute(arg.substring(prefix.length));
-      }
-      if ((arg == '--bundle' || arg == '-b') && i + 1 < args.length) {
-        return _absolute(args[i + 1]);
-      }
-    }
-    return _absolute('./bundle');
-  }
-
-  List<String> _cmdline() {
-    try {
-      return utf8
-          .decode(
-            File('/proc/self/cmdline').readAsBytesSync(),
-            allowMalformed: true,
-          )
-          .split('\x00')
-          .where((arg) => arg.isNotEmpty)
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  String _absolute(String path) {
-    try {
-      return File(path).resolveSymbolicLinksSync();
-    } catch (_) {
-      return path;
-    }
-  }
-
-  String _serviceUnit(String executable, String bundle, String libraries) {
+  String _serviceUnit(String executable, String libraries) {
     final environment = libraries.isEmpty
         ? ''
         : 'Environment="LD_LIBRARY_PATH=${_escape(libraries)}"\n';
@@ -157,7 +117,8 @@ class ElinuxBackgroundSync {
         '[Service]\n'
         'Type=oneshot\n'
         '$environment'
-        'ExecStart=${_word(executable)} --bundle=${_word(bundle)} --background-sync\n'
+        'Environment=FLUTTER_DAEMON_BACKGROUND_SYNC=1\n'
+        'ExecStart=${_word(executable)}\n'
         'TimeoutStartSec=600\n'
         'Nice=10\n';
   }
