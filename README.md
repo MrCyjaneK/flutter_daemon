@@ -90,6 +90,15 @@ Info.plist configuration:
 
 Background sync is a systemd user timer and a oneshot service. The unit name is the executable name (`flutter_daemon_example` for this example). Units are written to `~/.config/systemd/user/` when `startBackgroundSync` runs.
 
+Sailjail hides `systemctl` and `~/.config/systemd`. The `flutter-daemon-sailjail` package owns `/etc/sailjail/permissions/FlutterDaemon.permission`, so every app can depend on that one package without installing the same file twice. List it before the other permissions:
+
+```
+Requires: flutter-daemon-sailjail
+
+[X-Sailjail]
+Permissions=FlutterDaemon;Internet
+```
+
 `elinux/runner/main.cc` must call the plugin before the embedder parses arguments. Without that line, `startBackgroundSync` throws and does not install a unit:
 
 ```cpp

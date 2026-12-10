@@ -34,6 +34,9 @@ rm -f %{buildroot}%{_datadir}/flutter-daemon/lib/libflutter_engine.so \
   %{buildroot}%{_datadir}/flutter-daemon/lib/libflutter_elinux_*.so
 install -m 755 rpm/flutter-daemon.sh %{buildroot}%{_bindir}/flutter-daemon
 install -m 644 rpm/flutter-daemon.desktop %{buildroot}%{_datadir}/applications/flutter-daemon.desktop
+mkdir -p %{buildroot}%{_sysconfdir}/sailjail/permissions
+install -m 644 sailjail/FlutterDaemon.permission \
+  %{buildroot}%{_sysconfdir}/sailjail/permissions/FlutterDaemon.permission
 
 %preun
 if [ "$1" -eq 0 ]; then
@@ -51,8 +54,21 @@ if [ "$1" -eq 0 ]; then
   done
 fi
 
+%package sailjail
+Summary:        Sailjail permission for flutter_daemon background sync
+Requires:       sailjail
+BuildArch:      noarch
+
+%description sailjail
+Permission file for apps that schedule background sync with flutter_daemon.
+Several apps can depend on this package. Each one still gets its own
+systemd user timer, named after its executable.
+
 %files
 %{_bindir}/flutter-daemon
 %{_datadir}/applications/flutter-daemon.desktop
 %dir %{_datadir}/flutter-daemon
 %{_datadir}/flutter-daemon/
+
+%files sailjail
+%{_sysconfdir}/sailjail/permissions/FlutterDaemon.permission

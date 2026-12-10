@@ -1,0 +1,26 @@
+# -*- mode: sh -*-
+
+# x-sailjail-description = Background sync
+# x-sailjail-long-description = Install and control this app's systemd user timer
+
+# Shared by every app that uses flutter_daemon. The timer and service names
+# are the executable name, so two apps do not share a unit.
+#
+# Sailjail lists application permissions before Base. Base blacklists
+# ~/.config/systemd, so noblacklist has to be in this file and this
+# permission has to stay ahead of Base in the desktop file.
+
+noblacklist ${HOME}/.config/systemd
+whitelist ${HOME}/.config/systemd
+mkdir ${HOME}/.config/systemd/user
+
+noblacklist ${RUNUSER}/systemd
+read-only ${RUNUSER}/systemd
+
+whitelist /usr/lib/systemd
+private-bin systemctl
+
+dbus-user.talk org.freedesktop.systemd1
+dbus-user.call org.freedesktop.systemd1=org.freedesktop.systemd1.*@/*
+dbus-user.call org.freedesktop.systemd1=org.freedesktop.DBus.Properties.*@/*
+dbus-user.broadcast org.freedesktop.systemd1=org.freedesktop.systemd1.*@/*
