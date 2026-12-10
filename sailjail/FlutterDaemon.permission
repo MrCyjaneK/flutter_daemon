@@ -17,6 +17,7 @@ mkdir ${HOME}/.config/systemd/user
 noblacklist ${RUNUSER}/systemd
 read-only ${RUNUSER}/systemd
 
+noblacklist ${PATH}/systemctl
 whitelist /usr/lib/systemd
 private-bin systemctl
 
